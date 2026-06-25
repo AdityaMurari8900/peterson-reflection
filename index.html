@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Daily Reflection</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161921;
+    --surface2: #1e222d;
+    --gold: #c9a84c;
+    --gold-dim: #8a6f2e;
+    --text: #e4dfd4;
+    --muted: #6b7280;
+    --danger: #e05c5c;
+    --green: #4caf7d;
+    --border: rgba(201,168,76,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── PASSWORD SCREEN ── */
+  #lock-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 999;
+    gap: 24px;
+  }
+
+  #lock-screen h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    text-align: center;
+  }
+
+  #lock-screen p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .lock-icon {
+    font-size: 3rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.95); }
+  }
+
+  #pw-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    padding: 14px 20px;
+    width: min(340px, 90vw);
+    text-align: center;
+    outline: none;
+    letter-spacing: 0.2em;
+    transition: border-color 0.2s;
+  }
+
+  #pw-input:focus { border-color: var(--gold); }
+
+  #pw-error {
+    color: var(--danger);
+    font-size: 0.85rem;
+    height: 20px;
+    transition: opacity 0.3s;
+  }
+
+  /* ── MAIN APP ── */
+  #app { display: none; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13,15,20,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .topbar-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+
+  .topbar-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .topbar-score {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--gold);
+    background: rgba(201,168,76,0.1);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    background: var(--surface);
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex; justify-content: space-between;
+  }
+
+  .progress-track {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 5px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 0 20px;
+    animation: fadeUp 0.4s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 28px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon { font-size: 1.5rem; }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    color: var(--gold);
+  }
+
+  /* ── QUESTION CARD ── */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .q-card:hover {
+    border-color: rgba(201,168,76,0.35);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  .q-card.answered {
+    border-color: rgba(76,175,125,0.3);
+  }
+
+  .q-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .q-text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 18px;
+    font-weight: 400;
+  }
+
+  /* ── SLIDER ── */
+  .slider-wrap { margin-bottom: 16px; }
+
+  .slider-labels {
+    display: flex; justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .slider-value-display {
+    text-align: center;
+    font-size: 1.8rem;
+    font-family: 'Playfair Display', serif;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .slider-desc {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+    min-height: 18px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(201,168,76,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 16px rgba(201,168,76,0.7);
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    border: none;
+  }
+
+  /* ── TEXTAREA ── */
+  .q-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    padding: 12px 14px;
+    resize: vertical;
+    min-height: 72px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .q-textarea:focus { border-color: var(--gold-dim); }
+  .q-textarea::placeholder { color: var(--muted); }
+
+  .q-textarea-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── OPTIONAL BADGE ── */
+  .optional-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid rgba(107,114,128,0.3);
+    border-radius: 4px;
+    padding: 2px 7px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+
+  /* ── SCORE PANEL ── */
+  .score-panel {
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 0 20px 60px;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px 28px;
+    text-align: center;
+  }
+
+  .score-ring-wrap {
+    display: flex; justify-content: center; margin-bottom: 24px;
+  }
+
+  .score-ring {
+    position: relative; width: 140px; height: 140px;
+  }
+
+  .ring-svg { transform: rotate(-90deg); }
+
+  .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 10; }
+  .ring-fill {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 339.3;
+    stroke-dashoffset: 339.3;
+    transition: stroke-dashoffset 1s ease;
+    filter: drop-shadow(0 0 6px rgba(201,168,76,0.5));
+  }
+
+  .ring-number {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .ring-number span:first-child {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .ring-number span:last-child {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .score-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .score-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .score-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+    text-align: left;
+  }
+
+  .breakdown-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .breakdown-cat {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .breakdown-score {
+    font-size: 1.3rem;
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+  }
+
+  /* ── BUTTONS ── */
+  .btn-row {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #0d0f14;
+  }
+
+  .btn-gold:hover { background: #ddb95a; transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+  }
+
+  .btn-outline:hover { background: rgba(201,168,76,0.1); transform: translateY(-1px); }
+
+  .btn-muted {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid rgba(107,114,128,0.2);
+  }
+
+  .btn-muted:hover { background: var(--surface); color: var(--text); }
+
+  /* ── LOG TABLE ── */
+  .log-section {
+    max-width: 760px;
+    margin: 0 auto 60px;
+    padding: 0 20px;
+  }
+
+  .log-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .log-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(201,168,76,0.06);
+    color: var(--text);
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(201,168,76,0.04); }
+
+  .score-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  .pill-high { background: rgba(76,175,125,0.15); color: #4caf7d; }
+  .pill-mid { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .pill-low { background: rgba(224,92,92,0.15); color: var(--danger); }
+
+  .empty-log {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 28px;
+    background: var(--surface);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    max-width: 760px;
+    margin: 0 auto 0;
+    padding: 0 20px;
+  }
+
+  .divider hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  /* ── SUBMIT BUTTON ── */
+  .submit-section {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+    text-align: center;
+  }
+
+  .submit-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--gold);
+    color: var(--text);
+    font-size: 0.85rem;
+    padding: 12px 24px;
+    border-radius: 8px;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 540px) {
+    .q-card { padding: 18px 16px; }
+    .section-title { font-size: 1.15rem; }
+    .topbar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     PASSWORD SCREEN
+═══════════════════════════════════════ -->
+<div id="lock-screen">
+  <div class="lock-icon">🔒</div>
+  <h1>Daily Reflection</h1>
+  <p>Enter your password to begin today's session</p>
+  <input type="password" id="pw-input" placeholder="••••••••" autocomplete="off"
+         onkeydown="if(event.key==='Enter')checkPw()"/>
+  <div id="pw-error"></div>
+  <button class="btn btn-gold" onclick="checkPw()">Enter</button>
+  <p style="font-size:0.72rem;color:#3d4048;margin-top:12px;">
+    Change password in the HTML file → const PASSWORD
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div id="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Jordan Peterson · Self-Reflection</div>
+      <div class="topbar-date" id="top-date"></div>
+    </div>
+    <div class="topbar-score" id="live-score">Score: —</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Progress</span>
+      <span id="prog-text">0 / 17 answered</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+  </div>
+
+  <!-- ── SECTION 1 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">⚡</span>
+      <div>
+        <div class="section-title">Responsibility & Direction</div>
+      </div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="q-card" id="card-q1">
+      <div class="q-label">Question 01</div>
+      <div class="q-text">Am I doing the most meaningful, productive thing I could be doing right now?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q1">5</div>
+        <div class="slider-desc" id="desc-q1">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Not at all</span><span>Absolutely</span></div>
+        <input type="range" min="1" max="10" value="5" id="q1"
+               oninput="updateSlider('q1')" onchange="updateSlider('q1')"/>
+      </div>
+      <div class="q-textarea-label">What's pulling you off track?</div>
+      <textarea class="q-textarea" id="note-q1" placeholder="Write freely…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-card" id="card-q2">
+      <div class="q-label">Question 02</div>
+      <div class="q-text">What small thing have I been avoiding that would make tomorrow easier?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q2">5</div>
+        <div class="slider-desc" id="desc-q2">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Avoiding everything</span><span>Nothing avoided</span></div>
+        <input type="range" min="1" max="10" value="5" id="q2"
+               oninput="updateSlider('q2')" onchange="updateSlider('q2')"/>
+      </div>
+      <div class="q-textarea-label">Name the thing you're avoiding</div>
+      <textarea class="q-textarea" id="note-q2" placeholder="Be specific…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-card" id="card-q3">
+      <div class="q-label">Question 03</div>
+      <div class="q-text">What would my life look like if I were taking care of myself properly — am I doing that?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q3">5</div>
+        <div class="slider-desc" id="desc-q3">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Neglecting myself</span><span>Fully caring</span></div>
+        <input type="range" min="1" max="10" value="5" id="q3"
+               oninput="updateSlider('q3')" onchange="updateSlider('q3')"/>
+      </div>
+      <div class="q-textarea-label">What does proper self-care look like for you today?</div>
+      <textarea class="q-textarea" id="note-q3" placeholder="Sleep, food, purpose, discipline…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">🪞</span>
+      <div><div class="section-title">Honesty</div></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="q-card" id="card-q4">
+      <div class="q-label">Question 04</div>
+      <div class="q-text">Where am I lying to myself or others, even in small ways?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q4">5</div>
+        <div class="slider-desc" id="desc-q4">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Many lies</span><span>Fully honest</span></div>
+        <input type="range" min="1" max="10" value="5" id="q4"
+               oninput="updateSlider('q4')" onchange="updateSlider('q4')"/>
+      </div>
+      <div class="q-textarea-label">What's the lie? Write it out.</div>
+      <textarea class="q-textarea" id="note-q4" placeholder="No one reads this but you…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q5 -->
+    <div class="q-card" id="card-q5">
+      <div class="q-label">Question 05</div>
+      <div class="q-text">What truth am I avoiding because it's inconvenient or painful?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q5">5</div>
+        <div class="slider-desc" id="desc-q5">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Running from it</span><span>Facing it fully</span></div>
+        <input type="range" min="1" max="10" value="5" id="q5"
+               oninput="updateSlider('q5')" onchange="updateSlider('q5')"/>
+      </div>
+      <div class="q-textarea-label">State the truth plainly</div>
+      <textarea class="q-textarea" id="note-q5" placeholder="Say it directly…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">📈</span>
+      <div><div class="section-title">Growth & Standards</div></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="q-card" id="card-q6">
+      <div class="q-label">Question 06</div>
+      <div class="q-text">Am I better than I was yesterday — in any specific, concrete way?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q6">5</div>
+        <div class="slider-desc" id="desc-q6">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Worse / same</span><span>Clearly better</span></div>
+        <input type="range" min="1" max="10" value="5" id="q6"
+               oninput="updateSlider('q6')" onchange="updateSlider('q6')"/>
+      </div>
+      <div class="q-textarea-label">Name the specific improvement</div>
+      <textarea class="q-textarea" id="note-q6" placeholder="Even something small counts…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q7 -->
+    <div class="q-card" id="card-q7">
+      <div class="q-label">Question 07</div>
+      <div class="q-text">What would I do — who would I be — if I were acting from strength, not fear?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q7">5</div>
+        <div class="slider-desc" id="desc-q7">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Acting from fear</span><span>Acting from strength</span></div>
+        <input type="range" min="1" max="10" value="5" id="q7"
+               oninput="updateSlider('q7')" onchange="updateSlider('q7')"/>
+      </div>
+      <div class="q-textarea-label">What would that version of you do today?</div>
+      <textarea class="q-textarea" id="note-q7" placeholder="Describe him concretely…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">⚖️</span>
+      <div><div class="section-title">Order vs. Chaos</div></div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="q-card" id="card-q8">
+      <div class="q-label">Question 08</div>
+      <div class="q-text">Is my life balanced between order and chaos — or is it tipping too far one way?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q8">5</div>
+        <div class="slider-desc" id="desc-q8">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Full chaos</span><span>Good balance</span></div>
+        <input type="range" min="1" max="10" value="5" id="q8"
+               oninput="updateSlider('q8')" onchange="updateSlider('q8')"/>
+      </div>
+      <div class="q-textarea-label">Where's the imbalance?</div>
+      <textarea class="q-textarea" id="note-q8" placeholder="Too rigid, too loose, too scattered…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q9 -->
+    <div class="q-card" id="card-q9">
+      <div class="q-label">Question 09</div>
+      <div class="q-text">What is one thing I could set in order today — my space, a habit, a relationship, a task?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q9">5</div>
+        <div class="slider-desc" id="desc-q9">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Nothing in order</span><span>Everything ordered</span></div>
+        <input type="range" min="1" max="10" value="5" id="q9"
+               oninput="updateSlider('q9')" onchange="updateSlider('q9')"/>
+      </div>
+      <div class="q-textarea-label">Name that one thing and commit to it</div>
+      <textarea class="q-textarea" id="note-q9" placeholder="Specific. Actionable. Today." oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 5 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">🔥</span>
+      <div><div class="section-title">Suffering & Meaning</div></div>
+    </div>
+
+    <!-- Q10 -->
+    <div class="q-card" id="card-q10">
+      <div class="q-label">Question 10</div>
+      <div class="q-text">Am I handling what I'm currently suffering through in a meaningful way — or just enduring?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q10">5</div>
+        <div class="slider-desc" id="desc-q10">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Just surviving</span><span>Finding meaning</span></div>
+        <input type="range" min="1" max="10" value="5" id="q10"
+               oninput="updateSlider('q10')" onchange="updateSlider('q10')"/>
+      </div>
+      <div class="q-textarea-label">What suffering are you currently carrying?</div>
+      <textarea class="q-textarea" id="note-q10" placeholder="Name it honestly…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q11 -->
+    <div class="q-card" id="card-q11">
+      <div class="q-label">Question 11</div>
+      <div class="q-text">Am I choosing what's good for my future self — or just what feels comfortable now?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q11">5</div>
+        <div class="slider-desc" id="desc-q11">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Comfort now</span><span>Future self</span></div>
+        <input type="range" min="1" max="10" value="5" id="q11"
+               oninput="updateSlider('q11')" onchange="updateSlider('q11')"/>
+      </div>
+      <div class="q-textarea-label">What decision today will your future self thank you for?</div>
+      <textarea class="q-textarea" id="note-q11" placeholder="One clear decision…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 6 ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">🤝</span>
+      <div><div class="section-title">Relationships</div></div>
+    </div>
+
+    <!-- Q12 -->
+    <div class="q-card" id="card-q12">
+      <div class="q-label">Question 12</div>
+      <div class="q-text">Am I surrounded by people who want the best for me — and who make me better?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q12">5</div>
+        <div class="slider-desc" id="desc-q12">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Dragging me down</span><span>Lifting me up</span></div>
+        <input type="range" min="1" max="10" value="5" id="q12"
+               oninput="updateSlider('q12')" onchange="updateSlider('q12')"/>
+      </div>
+      <div class="q-textarea-label">Who adds to your life right now? Who costs you?</div>
+      <textarea class="q-textarea" id="note-q12" placeholder="Be honest…" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q13 -->
+    <div class="q-card" id="card-q13">
+      <div class="q-label">Question 13</div>
+      <div class="q-text">Where am I being resentful instead of honest about what I actually need?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q13">5</div>
+        <div class="slider-desc" id="desc-q13">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Seething quietly</span><span>Fully honest</span></div>
+        <input type="range" min="1" max="10" value="5" id="q13"
+               oninput="updateSlider('q13')" onchange="updateSlider('q13')"/>
+      </div>
+      <div class="q-textarea-label">What haven't you said that you need to say?</div>
+      <textarea class="q-textarea" id="note-q13" placeholder="Say it here first…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SECTION 7 (Optional) ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">💛</span>
+      <div>
+        <div class="section-title">Dating & Partnership <span class="optional-badge">optional</span></div>
+      </div>
+    </div>
+
+    <!-- Q14 -->
+    <div class="q-card" id="card-q14">
+      <div class="q-label">Question 14</div>
+      <div class="q-text">Am I someone I would want to date — disciplined, purposeful, emotionally honest?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q14">5</div>
+        <div class="slider-desc" id="desc-q14">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>A mess</span><span>Worth pursuing</span></div>
+        <input type="range" min="1" max="10" value="5" id="q14"
+               oninput="updateSlider('q14')" onchange="updateSlider('q14')"/>
+      </div>
+      <div class="q-textarea-label">What's the gap between who you are and who you'd want?</div>
+      <textarea class="q-textarea" id="note-q14" placeholder="No judgment. Just honest." oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q15 -->
+    <div class="q-card" id="card-q15">
+      <div class="q-label">Question 15</div>
+      <div class="q-text">Are we negotiating honestly about what we each need — or avoiding the hard conversations?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q15">5</div>
+        <div class="slider-desc" id="desc-q15">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Walking on eggshells</span><span>Fully open</span></div>
+        <input type="range" min="1" max="10" value="5" id="q15"
+               oninput="updateSlider('q15')" onchange="updateSlider('q15')"/>
+      </div>
+      <div class="q-textarea-label">What conversation needs to happen?</div>
+      <textarea class="q-textarea" id="note-q15" placeholder="Name it." oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q16 -->
+    <div class="q-card" id="card-q16">
+      <div class="q-label">Question 16</div>
+      <div class="q-text">Is this relationship making both of us better — or are we enabling each other's worst habits?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q16">5</div>
+        <div class="slider-desc" id="desc-q16">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Pulling down</span><span>Lifting both</span></div>
+        <input type="range" min="1" max="10" value="5" id="q16"
+               oninput="updateSlider('q16')" onchange="updateSlider('q16')"/>
+      </div>
+      <div class="q-textarea-label">Evidence? Be specific.</div>
+      <textarea class="q-textarea" id="note-q16" placeholder="What patterns do you see?" oninput="notesChanged()"></textarea>
+    </div>
+
+    <!-- Q17 -->
+    <div class="q-card" id="card-q17">
+      <div class="q-label">Question 17</div>
+      <div class="q-text">Are we building toward something meaningful together — or just coasting through time?</div>
+      <div class="slider-wrap">
+        <div class="slider-value-display" id="val-q17">5</div>
+        <div class="slider-desc" id="desc-q17">Somewhat — could be better directed</div>
+        <div class="slider-labels"><span>Drifting</span><span>Building together</span></div>
+        <input type="range" min="1" max="10" value="5" id="q17"
+               oninput="updateSlider('q17')" onchange="updateSlider('q17')"/>
+      </div>
+      <div class="q-textarea-label">What are you building toward?</div>
+      <textarea class="q-textarea" id="note-q17" placeholder="Name the shared vision…" oninput="notesChanged()"></textarea>
+    </div>
+  </div>
+
+  <!-- ── SUBMIT ── -->
+  <div class="submit-section">
+    <button class="btn btn-gold" onclick="submitReflection()" style="font-size:1rem;padding:16px 40px;">
+      Calculate My Score & Export
+    </button>
+    <div class="submit-note">Saves to log below · Downloads as CSV for Excel</div>
+  </div>
+
+  <!-- ── SCORE PANEL ── -->
+  <div class="score-panel" id="score-panel" style="display:none;">
+    <div class="score-card">
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg class="ring-svg" width="140" height="140" viewBox="0 0 140 140">
+            <circle class="ring-bg" cx="70" cy="70" r="54"/>
+            <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="54"/>
+          </svg>
+          <div class="ring-number">
+            <span id="ring-num">—</span>
+            <span>/ 100</span>
+          </div>
+        </div>
+      </div>
+      <div class="score-label" id="score-label">—</div>
+      <div class="score-sub" id="score-sub">—</div>
+      <div class="score-breakdown" id="score-breakdown"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="exportCSV()">⬇ Download CSV</button>
+        <button class="btn btn-outline" onclick="resetForm()">Start New Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SESSION LOG ── -->
+  <div class="divider"><hr/></div>
+  <div class="log-section">
+    <div class="log-title">📋 Session History <span style="font-size:0.72rem;color:var(--muted);font-family:'Inter',sans-serif;font-weight:400;">(stored on this device)</span></div>
+    <div id="log-area"></div>
+    <div style="margin-top:12px;text-align:right;">
+      <button class="btn btn-muted" onclick="exportAllCSV()" style="font-size:0.78rem;padding:8px 16px;">Export All Sessions → CSV</button>
+      <button class="btn btn-muted" onclick="clearLog()" style="font-size:0.78rem;padding:8px 16px;margin-left:8px;">Clear History</button>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════
+// CONFIG — change password here
+// ═══════════════════════════
+const PASSWORD = "reflect2024";
+
+// ═══════════════════════════
+// SLIDER DESCRIPTORS
+// ═══════════════════════════
+const DESCS = {
+  1: "Far from where I need to be",
+  2: "Struggling significantly",
+  3: "Below where I want to be",
+  4: "Somewhat lacking",
+  5: "Middling — room to grow",
+  6: "Getting there",
+  7: "Mostly solid",
+  8: "Strong today",
+  9: "Very good — near best",
+  10: "Locked in — excellent"
+};
+
+const SECTIONS = {
+  "Responsibility": ["q1","q2","q3"],
+  "Honesty": ["q4","q5"],
+  "Growth": ["q6","q7"],
+  "Order": ["q8","q9"],
+  "Meaning": ["q10","q11"],
+  "Relationships": ["q12","q13"],
+  "Partnership": ["q14","q15","q16","q17"]
+};
+
+const PILL_COLORS = {
+  "Responsibility":"#c9a84c","Honesty":"#e05c5c","Growth":"#4caf7d",
+  "Order":"#7b9de0","Meaning":"#e07b5c","Relationships":"#a07bd8","Partnership":"#e0b45c"
+};
+
+// ═══════════════════════════
+// PASSWORD
+// ═══════════════════════════
+function checkPw() {
+  const val = document.getElementById('pw-input').value;
+  const err = document.getElementById('pw-error');
+  if (val === PASSWORD) {
+    document.getElementById('lock-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    init();
+  } else {
+    err.textContent = "Incorrect password. Try again.";
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
+    setTimeout(() => err.textContent = '', 2500);
+  }
+}
+
+// ═══════════════════════════
+// INIT
+// ═══════════════════════════
+function init() {
+  const now = new Date();
+  document.getElementById('top-date').textContent =
+    now.toLocaleDateString('en-IN', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  updateProgress();
+  updateLiveScore();
+  renderLog();
+  // init all sliders
+  for (let i=1;i<=17;i++) updateSlider('q'+i);
+}
+
+// ═══════════════════════════
+// SLIDER UPDATE
+// ═══════════════════════════
+function updateSlider(id) {
+  const el = document.getElementById(id);
+  const val = parseInt(el.value);
+  document.getElementById('val-'+id).textContent = val;
+  document.getElementById('desc-'+id).textContent = DESCS[val];
+
+  // colour the track
+  const pct = (val-1)/9*100;
+  el.style.background = `linear-gradient(to right, var(--gold) ${pct}%, var(--surface2) ${pct}%)`;
+
+  // mark card answered
+  const card = document.getElementById('card-'+id);
+  if (val !== 5 || document.getElementById('note-'+id).value.trim()) {
+    card.classList.add('answered');
+  }
+
+  updateProgress();
+  updateLiveScore();
+}
+
+// ═══════════════════════════
+// NOTES CHANGE
+// ═══════════════════════════
+function notesChanged() {
+  updateProgress();
+}
+
+// ═══════════════════════════
+// PROGRESS
+// ═══════════════════════════
+function updateProgress() {
+  let answered = 0;
+  for (let i=1;i<=17;i++) {
+    const s = parseInt(document.getElementById('q'+i).value);
+    const n = document.getElementById('note-q'+i).value.trim();
+    if (s !== 5 || n.length > 0) answered++;
+  }
+  const pct = (answered/17)*100;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-text').textContent = answered+' / 17 answered';
+}
+
+// ═══════════════════════════
+// LIVE SCORE
+// ═══════════════════════════
+function updateLiveScore() {
+  const scores = [];
+  for (let i=1;i<=17;i++) scores.push(parseInt(document.getElementById('q'+i).value));
+  const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
+  const total = Math.round(avg*10);
+  document.getElementById('live-score').textContent = 'Score: '+total;
+}
+
+// ═══════════════════════════
+// SUBMIT
+// ═══════════════════════════
+function submitReflection() {
+  const scores = {};
+  for (let i=1;i<=17;i++) scores['q'+i] = parseInt(document.getElementById('q'+i).value);
+
+  const allVals = Object.values(scores);
+  const avg = allVals.reduce((a,b)=>a+b,0)/allVals.length;
+  const total = Math.round(avg*10);
+
+  // Category scores
+  const catScores = {};
+  for (const [cat, qs] of Object.entries(SECTIONS)) {
+    const vals = qs.map(q=>scores[q]);
+    catScores[cat] = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10);
+  }
+
+  // Animate ring
+  const panel = document.getElementById('score-panel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+
+  setTimeout(() => {
+    const circumference = 339.3;
+    const offset = circumference - (total/100)*circumference;
+    document.getElementById('ring-fill').style.strokeDashoffset = offset;
+    document.getElementById('ring-num').textContent = total;
+  }, 300);
+
+  // Label
+  let label, sub;
+  if (total >= 80) { label = "Exceptional Day"; sub = "You're operating at a high level. Keep the standard."; }
+  else if (total >= 65) { label = "Solid Day"; sub = "You're on the right path. Tighten one thing."; }
+  else if (total >= 50) { label = "Average Day"; sub = "Middle ground. Pick one area and push it higher tomorrow."; }
+  else if (total >= 35) { label = "Struggling Day"; sub = "Acknowledge it. What's one thing you can fix right now?"; }
+  else { label = "Hard Day"; sub = "Even showing up to reflect is something. Start with order."; }
+
+  document.getElementById('score-label').textContent = label;
+  document.getElementById('score-sub').textContent = sub;
+
+  // Breakdown
+  const bd = document.getElementById('score-breakdown');
+  bd.innerHTML = '';
+  for (const [cat, sc] of Object.entries(catScores)) {
+    const col = sc >= 70 ? 'var(--green)' : sc >= 50 ? 'var(--gold)' : 'var(--danger)';
+    bd.innerHTML += `<div class="breakdown-item">
+      <div class="breakdown-cat">${cat}</div>
+      <div class="breakdown-score" style="color:${col}">${sc}<span style="font-size:0.75rem;color:var(--muted)">/100</span></div>
+    </div>`;
+  }
+
+  // Save to log
+  saveToLog(total, catScores, scores);
+  renderLog();
+  showToast("Session saved ✓");
+}
+
+// ═══════════════════════════
+// STORAGE
+// ═══════════════════════════
+function saveToLog(total, catScores, rawScores) {
+  const log = getLog();
+  const notes = {};
+  for (let i=1;i<=17;i++) notes['note_q'+i] = document.getElementById('note-q'+i).value.trim();
+
+  log.push({
+    date: new Date().toLocaleDateString('en-IN'),
+    time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+    total,
+    catScores,
+    rawScores,
+    notes
+  });
+  localStorage.setItem('peterson_log', JSON.stringify(log));
+}
+
+function getLog() {
+  try { return JSON.parse(localStorage.getItem('peterson_log')) || []; }
+  catch(e) { return []; }
+}
+
+// ═══════════════════════════
+// RENDER LOG
+// ═══════════════════════════
+function renderLog() {
+  const log = getLog().slice().reverse();
+  const area = document.getElementById('log-area');
+
+  if (log.length === 0) {
+    area.innerHTML = '<div class="empty-log">No sessions yet. Complete a reflection to see your history here.</div>';
+    return;
+  }
+
+  let rows = log.map(entry => {
+    const pillClass = entry.total >= 70 ? 'pill-high' : entry.total >= 50 ? 'pill-mid' : 'pill-low';
+    const cats = Object.entries(entry.catScores||{}).map(([k,v])=>`${k}:${v}`).join(' · ');
+    return `<tr>
+      <td>${entry.date}</td>
+      <td>${entry.time||'—'}</td>
+      <td><span class="score-pill ${pillClass}">${entry.total}/100</span></td>
+      <td style="font-size:0.75rem;color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cats}</td>
+    </tr>`;
+  }).join('');
+
+  area.innerHTML = `<div class="log-table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Time</th><th>Score</th><th>Breakdown</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+// ═══════════════════════════
+// CSV EXPORT (single session)
+// ═══════════════════════════
+function exportCSV() {
+  const log = getLog();
+  if (log.length === 0) { showToast("No session to export"); return; }
+  const entry = log[log.length-1];
+  exportEntryAsCSV([entry], `reflection_${entry.date.replace(/\//g,'-')}.csv`);
+}
+
+function exportAllCSV() {
+  const log = getLog();
+  if (log.length === 0) { showToast("No sessions to export"); return; }
+  exportEntryAsCSV(log, 'peterson_all_sessions.csv');
+}
+
+function exportEntryAsCSV(entries, filename) {
+  const qLabels = [
+    "Doing Meaningful Work","Avoiding Avoidance","Self Care",
+    "Honesty with Self","Facing Truth","Improving vs Yesterday",
+    "Acting from Strength","Order vs Chaos","Setting Things in Order",
+    "Handling Suffering","Choosing Future Self","Good People Around",
+    "Honest about Needs","Dateable","Honest Communication",
+    "Relationship Quality","Building Together"
+  ];
+
+  let headers = ["Date","Time","Total Score"];
+  Object.keys(SECTIONS).forEach(cat => headers.push(cat+" Score"));
+  for (let i=1;i<=17;i++) headers.push("Q"+i+" Score ("+qLabels[i-1]+")");
+  for (let i=1;i<=17;i++) headers.push("Q"+i+" Notes");
+
+  const rows = entries.map(e => {
+    let row = [e.date, e.time||'', e.total];
+    Object.values(e.catScores||{}).forEach(v => row.push(v));
+    for (let i=1;i<=17;i++) row.push(e.rawScores?.['q'+i]||'');
+    for (let i=1;i<=17;i++) row.push('"'+(e.notes?.['note_q'+i]||'').replace(/"/g,'""')+'"');
+    return row.join(',');
+  });
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+  showToast("CSV downloaded ✓");
+}
+
+// ═══════════════════════════
+// CLEAR LOG
+// ═══════════════════════════
+function clearLog() {
+  if (!confirm("Clear all session history? This cannot be undone.")) return;
+  localStorage.removeItem('peterson_log');
+  renderLog();
+  showToast("History cleared");
+}
+
+// ═══════════════════════════
+// RESET FORM
+// ═══════════════════════════
+function resetForm() {
+  for (let i=1;i<=17;i++) {
+    document.getElementById('q'+i).value = 5;
+    document.getElementById('note-q'+i).value = '';
+    updateSlider('q'+i);
+    document.getElementById('card-q'+i).classList.remove('answered');
+  }
+  document.getElementById('score-panel').style.display = 'none';
+  window.scrollTo({top:0,behavior:'smooth'});
+  updateProgress();
+  updateLiveScore();
+}
+
+// ═══════════════════════════
+// TOAST
+// ═══════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
